@@ -10,16 +10,21 @@ documentation and the license; the files are release assets.
 
 | Release | File | Size | SHA-256 |
 |---|---|---|---|
+| [`de-en-v2`](https://github.com/Aliyov/klug-dictionary-data/releases/tag/de-en-v2) (current) | `dictionary-de-en-v2.sqlite` | 39,890,944 bytes | `92f8a9d07779f49addea1fabdce0af254a2a8de24e1feee95feb148dfea5c9b0` |
 | [`de-en-v1`](https://github.com/Aliyov/klug-dictionary-data/releases/tag/de-en-v1) | `dictionary-de-en-v1.sqlite` | 39,043,072 bytes | `8bd37e0f491eb6db6fc0e1b004cb1c3e7b007d0d65ce52dae00e835a79d02789` |
 
-Each database comes with a manifest named like it (`dictionary-de-en-v1.json`): version, language pair,
+Use the newest version. v2 fixes a gap in v1: nouns that Wiktionary describes as derived from another word
+(agent nouns such as *Lehrer*, female equivalents such as *Lehrerin*, diminutives such as *Blümchen*, verbal
+nouns such as *Verkehr*) were only inflected forms of that word in v1; in v2 they are entries of their own.
+
+Each database comes with a manifest named like it (`dictionary-de-en-v2.json`): version, language pair,
 schema version, size, SHA-256, counts, source provenance, license and attribution.
 
 Check a download:
 
 ```bash
-sha256sum dictionary-de-en-v1.sqlite
-# 8bd37e0f491eb6db6fc0e1b004cb1c3e7b007d0d65ce52dae00e835a79d02789  dictionary-de-en-v1.sqlite
+sha256sum dictionary-de-en-v2.sqlite
+# 92f8a9d07779f49addea1fabdce0af254a2a8de24e1feee95feb148dfea5c9b0  dictionary-de-en-v2.sqlite
 ```
 
 ## License
@@ -49,22 +54,23 @@ the Leeds Internet Corpus, Wikipedia and ParaCrawl.
 
 Suggested attribution when you reuse a database:
 
-> Klug dictionary data (German–English, version 1), https://github.com/Aliyov/klug-dictionary-data,
+> Klug dictionary data (German–English, version 2), https://github.com/Aliyov/klug-dictionary-data,
 > derived from English Wiktionary (via Wiktextract and kaikki.org) and wordfreq, CC BY-SA 4.0.
 
 ## How it was made (changes to the source)
 
-Built by Klug's dictionary builder (version 1.0.0, Python 3.12, SQLite 3.54.1, wordfreq 3.1.1) from one
+Built by Klug's dictionary builder (Python 3.12, SQLite 3.54.1, wordfreq 3.1.1) from one
 Wiktextract dump. The builder is part of the Klug app's source and is not published; this section and the
 schema below describe everything it does to the data.
 
-| | `de-en-v1` |
-|---|---|
-| Input | `kaikki.org-dictionary-German.jsonl` from <https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl> |
-| Input `Last-Modified` | Fri, 30 Oct 2026 23:13:57 GMT |
-| Input size / SHA-256 | 1,095,258,648 bytes / `4fb15662a125085e1eb6b533a210b45edcdffa7b8e72e07634f46e1485e4e715` |
-| Builder | 1.0.0, schema version 1 |
-| Result | 89,377 lemmas, 113,911 senses, 464,967 forms; 69,245 lemmas with a frequency rank |
+| | `de-en-v2` | `de-en-v1` |
+|---|---|---|
+| Input | same dump | `kaikki.org-dictionary-German.jsonl` from <https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl> |
+| Input `Last-Modified` | same | Fri, 30 Oct 2026 23:13:57 GMT |
+| Input size / SHA-256 | same | 1,095,258,648 bytes / `4fb15662a125085e1eb6b533a210b45edcdffa7b8e72e07634f46e1485e4e715` |
+| Builder | 1.1.0, schema version 1 | 1.0.0, schema version 1 |
+| Result | 92,974 lemmas, 117,799 senses, 469,813 forms; 70,571 lemmas with a frequency rank | 89,377 lemmas, 113,911 senses, 464,967 forms; 69,245 lemmas with a frequency rank |
+| Compared with the previous version | 3,597 entries added, none removed or changed (`dictionary-de-en-v2-key-diff.md`) | — |
 
 What the builder changes compared with the source:
 
@@ -74,6 +80,10 @@ What the builder changes compared with the source:
   Rare and dialect variants (tagged *archaic*, *nonstandard* and similar) are left out of the verb principal
   parts; they stay in `forms` with their tags. Inflection tags for case, gender, person and declension class
   are not kept.
+- **Derived nouns (v2).** A noun sense that Wiktionary marks as derived from another word (agent noun,
+  female or male equivalent, diminutive, verbal noun) is kept as a meaning of the noun itself, whose gloss then
+  often only names the base word ("diminutive of Blume"). Gerunds (*das Arbeiten*) and nominalized adjectives
+  (*die Deutsche*) stay inflected forms of their base word.
 - **Restructuring.** Parts of speech are mapped to a fixed tag set; entries with the same lemma, part of
   speech and gender are merged; genders, plurals and verb principal parts are taken from head lines and
   inflection tables; for each sense only the most specific English gloss is kept (at most 100 per lemma,
@@ -107,8 +117,8 @@ key_remap(old_lemma, old_pos, old_gender, new_lemma, new_pos, new_gender,
 - **`forms`**: every single-word inflected form, the lemma included (`tags` contains `lemma`).
   `form_lc` is the lower-cased form; `tags` are Wiktionary's inflection tags, sorted and space-separated.
 - **`frequency_rank`**: 1 = most frequent; per spelling (wordfreq lower-cases), `NULL` when unknown.
-- **`key_remap`**: empty in version 1; later versions map changed (lemma, pos, gender) keys from the
-  previous version (`meta.key_remap_from_version`).
+- **`key_remap`**: maps changed (lemma, pos, gender) keys from the previous version
+  (`meta.key_remap_from_version`); empty in v1 and v2 (v2 only adds entries).
 
 Example lookup of an inflected word:
 
